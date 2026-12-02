@@ -28,6 +28,10 @@
       background: #176b45;
       color: white;
       font-size: 17px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: .5;
     }
     #reader {
       width: 100%;
@@ -39,48 +43,95 @@
       overflow-wrap: anywhere;
       color: #176b45;
     }
+    #openSystem {
+      display: none;
+      background: #17365d;
+      width: 90%;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>قارئ باركود التمور</h2>
     <p>اضغط على تشغيل الكاميرا ووجّهها إلى الباركود.</p>
+
     <button onclick="startScanner()">تشغيل الكاميرا</button>
     <button onclick="stopScanner()">إيقاف الكاميرا</button>
+
     <div id="reader"></div>
+
     <h3>نتيجة القراءة:</h3>
     <div id="result">لم تتم القراءة بعد</div>
+
+    <button id="openSystem" onclick="openInventory()">
+      فتح في نظام الجرد
+    </button>
   </div>
 
   <script>
     let scanner = null;
+    let scannedBarcode = "";
 
-    function startScanner() {
+    const inventoryURL =
+      "https://script.google.com/macros/s/AKfycbw6D8Dp1Rm6zYZy2DT8afzUD6NL9iGt2tn4BWiy3vpXHPMkAPbLhojYtCp0i69S6lAFiQ/exec";
+
+    async function startScanner() {
       if (scanner) return;
+
+      if (!window.Html5Qrcode) {
+        alert("تعذر تحميل قارئ الباركود. تأكد من الإنترنت.");
+        return;
+      }
 
       scanner = new Html5Qrcode("reader");
 
-      scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 150 } },
-        function(decodedText) {
-          document.getElementById("result").textContent = decodedText;
-          stopScanner();
-        },
-        function() {}
-      ).catch(function(error) {
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          async function(decodedText) {
+            scannedBarcode = decodedText.trim();
+
+            document.getElementById("result").textContent =
+              scannedBarcode;
+
+            document.getElementById("openSystem").style.display =
+              "inline-block";
+
+            await stopScanner();
+          },
+          function() {}
+        );
+      } catch (error) {
         scanner = null;
         alert("تعذر تشغيل الكاميرا: " + error);
-      });
+      }
     }
 
-    function stopScanner() {
-      if (scanner && scanner.isScanning) {
-        scanner.stop().then(function() {
+    async function stopScanner() {
+      if (scanner) {
+        try {
+          if (scanner.isScanning) {
+            await scanner.stop();
+          }
           scanner.clear();
-          scanner = null;
-        });
+        } catch (error) {
+          console.log(error);
+        }
+        scanner = null;
       }
+    }
+
+    function openInventory() {
+      if (!scannedBarcode) {
+        alert("امسح الباركود أولاً.");
+        return;
+      }
+
+      const url = inventoryURL +
+        "?barcode=" + encodeURIComponent(scannedBarcode);
+
+      window.location.href = url;
     }
   </script>
 </body>
