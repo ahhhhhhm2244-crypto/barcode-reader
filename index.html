@@ -1,1 +1,87 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>قارئ باركود التمور</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 450px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    button {
+      padding: 12px 22px;
+      margin: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: #176b45;
+      color: white;
+      font-size: 17px;
+    }
+    #reader {
+      width: 100%;
+      margin-top: 20px;
+    }
+    #result {
+      font-size: 22px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+      color: #176b45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>قارئ باركود التمور</h2>
+    <p>اضغط على تشغيل الكاميرا ووجّهها إلى الباركود.</p>
+    <button onclick="startScanner()">تشغيل الكاميرا</button>
+    <button onclick="stopScanner()">إيقاف الكاميرا</button>
+    <div id="reader"></div>
+    <h3>نتيجة القراءة:</h3>
+    <div id="result">لم تتم القراءة بعد</div>
+  </div>
+
+  <script>
+    let scanner = null;
+
+    function startScanner() {
+      if (scanner) return;
+
+      scanner = new Html5Qrcode("reader");
+
+      scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        function(decodedText) {
+          document.getElementById("result").textContent = decodedText;
+          stopScanner();
+        },
+        function() {}
+      ).catch(function(error) {
+        scanner = null;
+        alert("تعذر تشغيل الكاميرا: " + error);
+      });
+    }
+
+    function stopScanner() {
+      if (scanner && scanner.isScanning) {
+        scanner.stop().then(function() {
+          scanner.clear();
+          scanner = null;
+        });
+      }
+    }
+  </script>
+</body>
+</html>
